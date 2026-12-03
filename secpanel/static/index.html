@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecPanel · Linux 安全运维面板</title>
+<style>
+:root{
+  --bg:#eef6f1;--side:#ffffff;--card:#ffffff;--card2:#f7fcf9;--line:#dceae3;--line2:#edf5f1;
+  --txt:#1b2c25;--dim:#66796f;--dim2:#93a89e;
+  --green:#0d9f6e;--green2:#3ecf9a;--green-d:#0a7d57;
+  --red:#d64545;--yellow:#b8860b;--blue:#2f7fd1;--purple:#7c6cf0;
+  --grad:linear-gradient(135deg,#0d9f6e,#3ecf9a);
+  --sh:0 1px 2px rgba(13,60,42,.05),0 10px 24px -12px rgba(13,60,42,.16),0 26px 52px -30px rgba(13,60,42,.28);
+  --sh-h:0 2px 4px rgba(13,60,42,.06),0 16px 34px -12px rgba(13,60,42,.22),0 38px 66px -30px rgba(13,60,42,.32);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--txt);font-size:14px;
+  background:radial-gradient(900px 480px at 12% -10%,#d8f0e4 0%,transparent 60%),
+             radial-gradient(820px 520px at 102% -4%,#dff3ea 0%,transparent 55%),
+             linear-gradient(165deg,#f1f9f5,#e7f4ee 55%,#f3faf7);
+  background-attachment:fixed;min-height:100vh}
+#app{display:flex;min-height:100vh}
+.sidebar{width:216px;background:linear-gradient(180deg,#ffffff,#f3faf7);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;position:fixed;top:0;bottom:0;z-index:20;
+  box-shadow:8px 0 26px -20px rgba(13,60,42,.4)}
+.logo{padding:20px 18px;font-size:19px;font-weight:700;letter-spacing:1px;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.logo small{display:block;font-size:11px;color:var(--dim);font-weight:400;letter-spacing:0;margin-top:4px;-webkit-text-fill-color:var(--dim)}
+nav{flex:1;padding:8px}
+nav a{display:block;padding:11px 14px;margin:3px 0;border-radius:10px;color:var(--dim);cursor:pointer;transition:.15s;user-select:none;font-weight:500}
+nav a:hover{background:#e9f5ef;color:var(--green-d);transform:translateX(2px)}
+nav a.active{background:var(--grad);color:#fff;font-weight:600;box-shadow:0 6px 16px -6px rgba(13,159,110,.55)}
+.foot{padding:14px 18px;font-size:11px;color:var(--dim2)}
+/* M5 登录/注册 */
+.auth-mask{position:fixed;inset:0;background:radial-gradient(1000px 520px at 20% -10%,#d9f1e6,var(--bg));display:flex;align-items:center;justify-content:center;z-index:60}
+.auth-card{width:350px;background:linear-gradient(180deg,#ffffff,#f7fdfa);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:30px 30px 26px;box-shadow:var(--sh-h)}
+.auth-card .logo{padding:0 0 18px;text-align:center}
+.auth-tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:18px}
+.auth-tabs a{flex:1;text-align:center;padding:10px 0;color:var(--dim);cursor:pointer;font-weight:600}
+.auth-tabs a.on{color:var(--green-d);border-bottom:2px solid var(--green)}
+.auth-card input{width:100%;padding:11px 13px;margin-bottom:12px;background:#f4faf7;border:1px solid var(--line);border-radius:10px;color:var(--txt);font-size:14px;outline:none;transition:.15s}
+.auth-card input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(13,159,110,.15)}
+.auth-card .btn{width:100%;padding:11px}
+.auth-err{color:var(--red);font-size:12px;min-height:16px;margin-top:10px;text-align:center}
+.user-box{padding:10px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);display:flex;justify-content:space-between;align-items:center;background:#f7fcfa}
+.user-box b{color:var(--txt)}
+.user-box a{color:var(--blue);cursor:pointer}
+.switch{position:relative;display:inline-block;width:40px;height:22px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch .slider{position:absolute;inset:0;background:#c9d9d2;border-radius:22px;transition:.2s;cursor:pointer}
+.switch .slider:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + .slider{background:var(--grad)}
+.switch input:checked + .slider:before{transform:translateX(18px)}
+main{flex:1;min-width:0;margin-left:216px;padding:24px 32px;width:100%}
+h2{font-size:17px;margin-bottom:16px;font-weight:700}
+h3{font-size:14px;color:var(--dim);margin:18px 0 10px;font-weight:600}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.card{background:linear-gradient(180deg,#ffffff,#f8fdfa);border:1px solid rgba(255,255,255,.9);
+  border-radius:14px;padding:18px;box-shadow:var(--sh);transition:transform .18s,box-shadow .18s}
+.card:hover{box-shadow:var(--sh-h);transform:translateY(-2px)}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line2);font-size:13px}
+.kv:last-child{border:none}.kv b{color:var(--dim);font-weight:500}
+.big{font-size:30px;font-weight:700}
+.sub{font-size:12px;color:var(--dim);margin-top:4px}
+.chip{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.c-high{background:#fdeaea;color:#c23b3b}.c-medium{background:#fbf1d8;color:#9a6d05}
+.c-low{background:#e4f0fc;color:#2f7fd1}.c-info{background:#edf3f1;color:#66796f}
+.c-pass{background:#def3ea;color:#0a7d57}
+.st-pass{color:var(--green-d)}.st-fail{color:var(--red)}.st-info{color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--dim);font-weight:500;padding:9px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:top}
+tr:hover td{background:#f2f9f6}
+.btn{background:var(--grad);color:#fff;border:none;padding:9px 18px;border-radius:9px;font-weight:600;
+  cursor:pointer;font-size:13px;box-shadow:0 4px 12px -4px rgba(13,159,110,.5);transition:.15s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 18px -6px rgba(13,159,110,.55)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.ghost{background:#ffffff;color:var(--txt);border:1px solid var(--line);box-shadow:0 1px 2px rgba(13,60,42,.06)}
+.btn.ghost:hover:not(:disabled){border-color:var(--green);color:var(--green-d);transform:translateY(-1px)}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:8px}
+select,input,textarea{background:#ffffff;border:1px solid var(--line);color:var(--txt);padding:9px 11px;
+  border-radius:9px;font-size:13px;width:100%;transition:.15s;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(13,159,110,.14)}
+label{display:block;font-size:12px;color:var(--dim);margin:12px 0 5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid #ffffff77;border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite;vertical-align:-3px}
+@keyframes r{to{transform:rotate(360deg)}}
+/* 交互动效：按压反馈 + 区块切换 */
+.btn:active:not(:disabled){transform:translateY(0) scale(.97)}
+.qchip:active{transform:scale(.96)}
+nav a:active{transform:scale(.98)}
+section{animation:fadeUp .26s cubic-bezier(.2,.7,.3,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+/* 响应式：≤1080px 侧栏收起为顶部横栏 */
+@media (max-width:1080px){
+  #app{flex-direction:column}
+  .sidebar{position:sticky;top:0;left:0;right:0;bottom:auto;width:100%;height:auto;
+    flex-direction:row;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;
+    border-right:none;border-bottom:1px solid var(--line);box-shadow:0 8px 20px -18px rgba(13,60,42,.5)}
+  .logo{padding:12px 16px;white-space:nowrap;flex:none}
+  .logo small{display:none}
+  nav{display:flex;flex:1;padding:6px;gap:2px;min-width:0}
+  nav a{white-space:nowrap;padding:8px 12px;margin:0;text-align:center}
+  nav a:hover{transform:translateY(-1px)}
+  .foot{display:none}
+  .user-box{flex:none;border-top:none;border-left:1px solid var(--line);white-space:nowrap;padding:8px 14px}
+  main{margin-left:0;padding:18px 16px 28px}
+  .agent-page{height:calc(100vh - 118px)}
+}
+@media (max-width:760px){
+  .grid.g2,.grid.g3,.grid.g4{grid-template-columns:1fr}
+  .card{overflow-x:auto}
+  .btn{padding:9px 14px}
+  .big{font-size:24px}
+  .mtile .mv{font-size:22px}
+  .auth-card{width:calc(100vw - 32px);max-width:350px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+.donut{position:relative;width:150px;height:150px}
+.donut svg{transform:rotate(-90deg)}
+.donut .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* 仪表盘：运行指标 */
+.mtile{background:linear-gradient(180deg,#ffffff,#f7fdfa);border:1px solid rgba(255,255,255,.9);
+  border-radius:14px;padding:14px 16px 16px;box-shadow:var(--sh);position:relative;overflow:hidden;transition:.18s}
+.mtile:hover{transform:translateY(-3px);box-shadow:var(--sh-h)}
+.mtile:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--grad)}
+.mtile .mv{font-size:26px;font-weight:700;margin-top:2px}
+.mtile .ms{font-size:12px;color:var(--dim);margin-top:3px}
+.bar{height:7px;background:#e4efe9;border-radius:7px;overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:7px;transition:width .6s ease}
+.bar.warn i{background:linear-gradient(135deg,#e2a93b,#f2cf7a)}
+.bar.crit i{background:linear-gradient(135deg,#d64545,#ef8b8b)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:66px;margin-top:8px}
+.spark .sbar{flex:1;min-height:3px;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#3ecf9a,#0d9f6e);opacity:.85}
+/* 折线图：CPU/内存/硬盘/网络流量 */
+.lchart{width:100%;height:120px;display:block;margin-top:10px;overflow:visible}
+.lchart .grid-l{stroke:#e4efe9;stroke-width:1}
+.lchart .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lchart .ln.cpu{stroke:#0d9f6e}.lchart .ln.mem{stroke:#2f7fd1}.lchart .ln.disk{stroke:#b8860b}
+.lchart .ln.rx{stroke:#0d9f6e}.lchart .ln.tx{stroke:#7c6cf0}
+.lchart .area{opacity:.10}
+.mtile .mini{width:100%;height:30px;display:block;margin-top:7px;overflow:visible}
+.mtile .mini .ln{fill:none;stroke-width:1.6;stroke-linejoin:round}
+.mtile .mini .ln.cpu{stroke:#0d9f6e}.mtile .mini .ln.mem{stroke:#2f7fd1}
+.mtile .mini .ln.disk{stroke:#b8860b}.mtile .mini .ln.net{stroke:#7c6cf0}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--dim);margin-right:14px}
+.lg i{width:14px;height:3px;border-radius:2px;display:inline-block}
+/* 体检三色分列 */
+.col-card{border-top:3px solid var(--line);padding-top:14px}
+.col-card.col-red{border-top-color:var(--red)}
+.col-card.col-yellow{border-top-color:var(--yellow)}
+.col-card.col-green{border-top-color:var(--green)}
+.col-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:4px}
+.col-head .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.col-head b{margin-left:auto;font-size:16px}
+.col-item{border:1px solid var(--line2);background:#fbfefd;border-radius:10px;padding:9px 11px;margin-top:8px;transition:.15s}
+.col-item:hover{border-color:#cfe6dc;box-shadow:0 6px 14px -8px rgba(13,60,42,.25);transform:translateY(-1px)}
+.col-item .ci-t{font-weight:600;font-size:13px}
+.col-item .ci-s{font-size:12px;color:var(--dim);margin-top:3px}
+/* 证据块（深色终端风，与浅色卡片形成景深） */
+.evi{background:#10231c;border:1px solid #1d3f34;border-radius:9px;padding:9px 11px;
+  font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all;color:#a9dcc7;
+  max-height:130px;overflow:auto;margin-top:6px;box-shadow:inset 0 2px 8px rgba(0,0,0,.25)}
+/* AI 智能体：整屏自适应，输入置底 */
+.agent-page{display:flex;flex-direction:column;height:calc(100vh - 62px);min-height:440px}
+.agent-head{flex:none}
+.agent-chat{flex:1;overflow-y:auto;padding:4px 2px 10px;scroll-behavior:smooth}
+.agent-foot{flex:none;padding-top:10px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.qchip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:12px;
+  cursor:pointer;color:var(--dim);box-shadow:0 1px 2px rgba(13,60,42,.06);transition:.15s}
+.qchip:hover{border-color:var(--green);color:var(--green-d);transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(13,159,110,.5)}
+.inputbar{display:flex;gap:10px;align-items:flex-end;background:linear-gradient(180deg,#ffffff,#f7fdfa);
+  border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:12px;box-shadow:var(--sh-h)}
+.inputbar textarea{resize:none;height:52px;max-height:140px;border:none;background:transparent;padding:6px 4px}
+.inputbar textarea:focus{box-shadow:none}
+.msg{max-width:82%;padding:11px 14px;border-radius:14px;margin-bottom:10px;white-space:pre-wrap;line-height:1.6}
+.msg.me{background:var(--grad);color:#fff;margin-left:auto;box-shadow:0 8px 18px -10px rgba(13,159,110,.7)}
+.msg.ai{background:#ffffff;border:1px solid var(--line);box-shadow:var(--sh)}
+.trace{font-size:12px;background:#f4faf7;border-left:2px solid var(--purple);padding:8px 10px;margin:6px 0;border-radius:0 8px 8px 0;color:var(--dim)}
+.trace .act{color:var(--purple);font-family:Consolas,monospace}
+.trace .th{display:flex;justify-content:space-between;gap:8px;font-family:Consolas,monospace}
+.trace.st-blocked{border-left-color:var(--red);background:#fdf4f4}
+.trace.st-blocked .th span:first-child{color:var(--red);font-weight:600}
+.trace.st-approval{border-left-color:var(--yellow);background:#fdfaf0}
+.trace.st-approval .th span:first-child{color:var(--yellow);font-weight:600}
+.trace.st-finish{border-left-color:var(--green);background:#f2faf6}
+.trace.st-finish .th span:first-child{color:var(--green-d);font-weight:600}
+.sess-item{padding:7px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;cursor:pointer;font-size:13px;background:#fff}
+.sess-item:hover{border-color:var(--purple)}
+/* 折叠（修复中心 / 审计日志：保留前 10 条） */
+.fold{display:block;width:100%;text-align:center;padding:10px;margin-top:8px;background:#f2f9f6;
+  border:1px dashed #cfe6dc;border-radius:10px;color:var(--green-d);font-weight:600;cursor:pointer;font-size:13px;transition:.15s}
+.fold:hover{background:#e9f5ef;border-color:var(--green)}
+/* 修复中心：一键修复条目 / 方案预览 / 人工操作指引 */
+.rfix{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;
+  background:linear-gradient(180deg,#ffffff,#fbfefd);transition:.18s}
+.rfix:hover{border-color:#cfe6dc;box-shadow:0 6px 14px -8px rgba(13,60,42,.25);transform:translateY(-1px)}
+.fixplan{background:#f0fdf7;border:1px solid #cfe9dd;border-radius:9px;padding:9px 11px;
+  font-size:12px;margin-top:6px;line-height:1.7}
+.fixguide{background:#fffdf3;border:1px solid #f2e3b3;border-left:3px solid var(--yellow);
+  border-radius:9px;padding:9px 11px;font-size:12px;margin-top:6px;line-height:1.7}
+.step{padding:6px 10px;background:#f4faf7;border:1px solid var(--line2);border-radius:8px;margin-top:6px;font-size:12px}
+.toast{position:fixed;top:18px;right:18px;background:#ffffff;border:1px solid var(--green);padding:11px 16px;
+  border-radius:11px;z-index:9;font-size:13px;box-shadow:var(--sh-h);max-width:360px}
+.toast.err{border-color:var(--red);background:#fff5f5}
+.muted{color:var(--dim);font-size:12px}
+.danger-txt{color:var(--red)}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- M5 登录 / 注册 -->
+  <div class="auth-mask" v-if="!auth.user">
+    <div class="auth-card">
+      <div class="logo">SecPanel<small>Linux 安全运维面板</small></div>
+      <div class="auth-tabs">
+        <a :class="{on:auth.view==='login'}" @click="auth.view='login';auth.err=''">登录</a>
+        <a v-if="auth.allowRegister" :class="{on:auth.view==='register'}"
+           @click="auth.view='register';auth.err=''">注册</a>
+      </div>
+      <input v-model="auth.username" placeholder="用户名（3-32 位字母/数字/_-.）" autocomplete="username">
+      <input v-model="auth.password" type="password" placeholder="密码（至少 8 位）"
+             autocomplete="current-password" @keyup.enter="doAuth">
+      <!-- 登录验证码：后台开启「短信/邮件验证码登录」且通道就绪后显示 -->
+      <div class="row" v-if="needLoginCode" style="gap:8px;margin-bottom:12px">
+        <select v-model="auth.channel" style="flex:none;width:88px;padding:11px 6px">
+          <option v-if="auth.scfg.sms_verify && auth.scfg.sms_ready" value="sms">短信</option>
+          <option v-if="auth.scfg.email_verify && auth.scfg.email_ready" value="email">邮箱</option>
+        </select>
+        <input v-model="auth.code" placeholder="验证码" style="flex:1;margin:0;padding:11px 10px" @keyup.enter="doAuth">
+        <button class="btn ghost" style="width:auto;margin:0;padding:11px 12px;white-space:nowrap"
+                :disabled="auth.sending" @click="sendCode">
+          {{auth.sending ? '发送中…' : '发验证码'}}
+        </button>
+      </div>
+      <template v-if="auth.view==='register'">
+        <input v-model="auth.phone" placeholder="手机号（可选 · 短信通知/验证码接收）">
+        <input v-model="auth.email" placeholder="邮箱（可选 · 邮件通知/验证码接收）">
+      </template>
+      <button class="btn" :disabled="auth.busy" @click="doAuth">
+        {{auth.busy ? '请稍候…' : (auth.view==='login' ? '登 录' : '注册并登录')}}
+      </button>
+      <div class="auth-err">{{auth.err}}</div>
+      <p class="muted" style="text-align:center;font-size:11px">首个注册账号为管理员</p>
+    </div>
+  </div>
+
+  <aside class="sidebar" v-if="auth.user">
+    <div class="logo">SecPanel<small>Linux 安全运维面板 · M5</small></div>
+    <nav>
+      <a v-for="p in pages" :key="p.id" :class="{active:page===p.id}" @click="page=p.id">{{p.icon}}&nbsp; {{p.name}}</a>
+    </nav>
+    <div class="user-box">
+      <span>👤 <b>{{auth.user.username}}</b> <span class="chip c-info">{{auth.user.role==='admin'?'管理员':'用户'}}</span></span>
+      <a @click="doLogout">退出</a>
+    </div>
+  </aside>
+
+  <main v-if="auth.user">
+    <!-- 仪表盘 -->
+    <section v-if="page==='dashboard'">
+      <h2>仪表盘 <span class="muted" v-if="summary&&summary.last_scan">上次体检：{{fmt(summary.last_scan.finished_at)}}</span></h2>
+      <h3>系统运行状态 <span class="muted" style="font-weight:400" v-if="metrics">· 每 5 秒自动刷新 · 采样于 {{fmt(metrics.updated_at)}}</span></h3>
+      <div class="grid g4" v-if="metrics && metrics.cpu">
+        <div class="mtile">
+          <div class="sub">CPU 使用率 · {{metrics.cpu.cores}} 核</div>
+          <div class="mv">{{metrics.cpu.pct}}%</div>
+          <div class="ms">负载 {{fmtLoad(metrics.cpu.load)}}</div>
+          <div class="bar" :class="barCls(metrics.cpu.pct)"><i :style="{width:metrics.cpu.pct+'%'}"></i></div>
+          <svg class="mini" viewBox="0 0 100 30" preserveAspectRatio="none" v-if="linePts('cpu',100)">
+            <polyline class="ln cpu" :points="linePts('cpu',100)"/>
+          </svg>
+        </div>
+        <div class="mtile">
+          <div class="sub">内存</div>
+          <div class="mv">{{metrics.mem.pct}}%</div>
+          <div class="ms">{{fmtSize(metrics.mem.used_mb)}} / {{fmtSize(metrics.mem.total_mb)}}</div>
+          <div class="bar" :class="barCls(metrics.mem.pct)"><i :style="{width:metrics.mem.pct+'%'}"></i></div>
+          <svg class="mini" viewBox="0 0 100 30" preserveAspectRatio="none" v-if="linePts('mem',100)">
+            <polyline class="ln mem" :points="linePts('mem',100)"/>
+          </svg>
+        </div>
+        <div class="mtile">
+          <div class="sub">硬盘 /</div>
+          <div class="mv">{{metrics.disk.pct}}%</div>
+          <div class="ms">{{metrics.disk.used_gb}} / {{metrics.disk.total_gb}} GB</div>
+          <div class="bar" :class="barCls(metrics.disk.pct)"><i :style="{width:metrics.disk.pct+'%'}"></i></div>
+          <svg class="mini" viewBox="0 0 100 30" preserveAspectRatio="none" v-if="linePts('disk',100)">
+            <polyline class="ln disk" :points="linePts('disk',100)"/>
+          </svg>
+        </div>
+        <div class="mtile">
+          <div class="sub">网络流量（实时）</div>
+          <div class="mv" style="font-size:20px">↓ {{fmtBps(metrics.net.rx_bps)}}</div>
+          <div class="ms">↑ {{fmtBps(metrics.net.tx_bps)}} · 累计 ↓{{fmtSize(Math.round(metrics.net.rx_total/1048576))}} ↑{{fmtSize(Math.round(metrics.net.tx_total/1048576))}}</div>
+          <div class="bar"><i :style="{width:netBar(metrics.net.rx_bps)+'%'}"></i></div>
+          <div class="ms" style="margin-top:2px">接收带宽占比</div>
+          <svg class="mini" viewBox="0 0 100 30" preserveAspectRatio="none" v-if="linePts('rx',netScale)">
+            <polyline class="ln net" :points="linePts('rx',netScale)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="grid g2" v-if="metrics && metrics.cpu" style="margin-top:14px">
+        <div class="card">
+          <div class="row"><h3 style="margin:0">CPU / 内存 / 硬盘 趋势（近 2 分钟）</h3>
+            <span class="muted" style="font-size:12px">每 2s 采样 · {{metrics.history.length}} 点</span></div>
+          <svg class="lchart" viewBox="0 0 300 120" preserveAspectRatio="none" v-if="metrics.history.length>1">
+            <line class="grid-l" x1="0" y1="30" x2="300" y2="30"/>
+            <line class="grid-l" x1="0" y1="60" x2="300" y2="60"/>
+            <line class="grid-l" x1="0" y1="90" x2="300" y2="90"/>
+            <polyline class="ln cpu" :points="linePts('cpu',100,300,120)"/>
+            <polyline class="ln mem" :points="linePts('mem',100,300,120)"/>
+            <polyline class="ln disk" :points="linePts('disk',100,300,120)"/>
+          </svg>
+          <div v-else class="muted" style="padding:34px 0;text-align:center">采样中…</div>
+          <div style="margin-top:8px">
+            <span class="lg"><i style="background:#0d9f6e"></i>CPU {{curVal('cpu')}}%</span>
+            <span class="lg"><i style="background:#2f7fd1"></i>内存 {{curVal('mem')}}%</span>
+            <span class="lg"><i style="background:#b8860b"></i>硬盘 {{curVal('disk')}}%</span>
+            <span class="muted" style="font-size:12px">纵轴 0–100%</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row"><h3 style="margin:0">网络流量趋势（收/发）</h3>
+            <span class="muted" style="font-size:12px">峰值 ↓{{fmtBps(netScale)}}/s</span></div>
+          <svg class="lchart" viewBox="0 0 300 120" preserveAspectRatio="none" v-if="metrics.history.length>1">
+            <line class="grid-l" x1="0" y1="30" x2="300" y2="30"/>
+            <line class="grid-l" x1="0" y1="60" x2="300" y2="60"/>
+            <line class="grid-l" x1="0" y1="90" x2="300" y2="90"/>
+            <polyline class="ln rx" :points="linePts('rx',netScale,300,120)"/>
+            <polyline class="ln tx" :points="linePts('tx',netScale,300,120)"/>
+          </svg>
+          <div v-else class="muted" style="padding:34px 0;text-align:center">采样中…</div>
+          <div style="margin-top:8px">
+            <span class="lg"><i style="background:#0d9f6e"></i>接收 ↓ {{fmtBps(curVal('rx'))}}/s</span>
+            <span class="lg"><i style="background:#7c6cf0"></i>发送 ↑ {{fmtBps(curVal('tx'))}}/s</span>
+            <span class="muted" style="font-size:12px">纵轴 0–峰值</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row"><h3 style="margin:0">进程监控（CPU Top 8）</h3>
+            <button class="btn ghost sm" @click="loadMetrics()">刷新</button></div>
+          <table style="margin-top:8px" v-if="metrics.procs.length">
+            <tr><th style="width:60px">PID</th><th>进程</th><th style="width:70px">CPU%</th><th style="width:70px">内存</th></tr>
+            <tr v-for="p in metrics.procs" :key="p.pid">
+              <td class="muted">{{p.pid}}</td>
+              <td style="font-family:Consolas,monospace;font-size:12px;word-break:break-all">{{p.cmd}}</td>
+              <td><span class="chip" :class="p.cpu>50?'c-high':p.cpu>20?'c-medium':'c-pass'">{{p.cpu}}%</span></td>
+              <td class="muted">{{p.rss_mb}} MB</td>
+            </tr>
+          </table>
+          <div v-else class="muted" style="padding:12px 0">采样中…</div>
+        </div>
+      </div>
+      <div class="card" v-else style="margin-top:14px">
+        <div class="muted">正在采集系统指标…</div>
+      </div>
+
+      <div class="grid g2">
+        <div class="card row" style="gap:26px">
+          <div class="donut">
+            <svg width="150" height="150">
+              <circle cx="75" cy="75" r="62" stroke="#232e4c" stroke-width="13" fill="none"/>
+              <circle cx="75" cy="75" r="62" :stroke="scoreColor" stroke-width="13" fill="none"
+                      stroke-linecap="round" :stroke-dasharray="389.6" :stroke-dashoffset="389.6*(1-(score||0)/100)"/>
+            </svg>
+            <div class="val"><div class="big" :style="{color:scoreColor}">{{score??'-'}}</div><div class="sub">安全评分</div></div>
+          </div>
+          <div style="flex:1">
+            <div class="kv"><b>高危风险</b><span class="chip c-high">{{counts.high}}</span></div>
+            <div class="kv"><b>中危风险</b><span class="chip c-medium">{{counts.medium}}</span></div>
+            <div class="kv"><b>低危风险</b><span class="chip c-low">{{counts.low}}</span></div>
+            <div class="kv"><b>提示项</b><span class="chip c-info">{{counts.info}}</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">主机信息</h3>
+          <div class="kv" v-for="(v,k) in sysLabels" :key="k"><b>{{v}}</b><span>{{summary?fmtSys(k):'-'}}</span></div>
+        </div>
+      </div>
+      <div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(180deg,#f4fbf7,#eef8f3)">
+        <span class="chip c-info">提示</span>
+        <span style="color:var(--dim)">待处理风险清单已在 <b style="color:var(--green-d)">风险列表</b> 中逐条展示（含证据与修复方案），仪表盘不再重复显示。</span>
+        <button class="btn ghost sm" style="margin-left:auto" @click="page='findings'">前往风险列表（{{counts.high+counts.medium+counts.low+counts.info}}）</button>
+      </div>
+
+    </section>
+
+    <!-- 安全体检 -->
+    <section v-else-if="page==='scan'">
+      <h2>安全体检</h2>
+      <div class="card">
+        <div class="row">
+          <button class="btn" :disabled="scanning" @click="runScan">
+            <span v-if="scanning"><span class="spin"></span> 检测中…</span><span v-else>▶ 一键体检</span>
+          </button>
+          <span class="muted" v-if="scanResult">检测完成：{{scanResult.results.length}} 项，用时 {{(scanResult.duration_ms/1000).toFixed(1)}}s，
+            发现 <b style="color:var(--red)">{{scanResult.fails.length}}</b> 个问题</span>
+          <span class="muted" v-else>检测项：SSH 加固 / 端口暴露面 / 防火墙 / 安全更新 / SELinux / 全局可写 / 账号安全 / fail2ban / 定时任务 / 面板共存</span>
+        </div>
+      </div>
+      <div class="grid g3" style="margin-top:14px" v-if="scanResult">
+        <div class="card col-card col-red">
+          <div class="col-head"><span class="dot" style="background:var(--red)"></span>高危 / 红色项
+            <b style="color:var(--red)">{{scanCols.red.length}}</b></div>
+          <div class="sub">需优先处理的风险项</div>
+          <div class="col-item" v-for="f in scanCols.red" :key="f.check_id">
+            <div class="ci-t"><span class="chip c-high">{{f.severity}}</span> {{f.title}}</div>
+            <div class="ci-s">{{f.suggestion||'-'}}</div>
+            <div class="evi" v-if="f.evidence">{{f.evidence}}</div>
+          </div>
+          <div class="muted" v-if="!scanCols.red.length" style="padding:14px 0;text-align:center">✓ 无红色项</div>
+        </div>
+        <div class="card col-card col-yellow">
+          <div class="col-head"><span class="dot" style="background:var(--yellow)"></span>中危 / 黄色项
+            <b style="color:var(--yellow)">{{scanCols.yellow.length}}</b></div>
+          <div class="sub">建议尽快优化的项目</div>
+          <div class="col-item" v-for="f in scanCols.yellow" :key="f.check_id">
+            <div class="ci-t"><span class="chip c-medium">{{f.severity}}</span> {{f.title}}</div>
+            <div class="ci-s">{{f.suggestion||'-'}}</div>
+            <div class="evi" v-if="f.evidence">{{f.evidence}}</div>
+          </div>
+          <div class="muted" v-if="!scanCols.yellow.length" style="padding:14px 0;text-align:center">✓ 无黄色项</div>
+        </div>
+        <div class="card col-card col-green">
+          <div class="col-head"><span class="dot" style="background:var(--green)"></span>通过 / 绿色项
+            <b style="color:var(--green-d)">{{scanCols.green.length}}</b></div>
+          <div class="sub">已通过检测的项目</div>
+          <div class="col-item" v-for="f in scanCols.green" :key="f.check_id">
+            <div class="ci-t"><span class="chip c-pass">{{f.status==='pass'?'✓ 通过':'· 提示'}}</span> {{f.title}}</div>
+            <div class="ci-s">{{f.suggestion||f.evidence||'-'}}</div>
+          </div>
+          <div class="muted" v-if="!scanCols.green.length" style="padding:14px 0;text-align:center">暂无数据</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 漏洞库 -->
+    <section v-else-if="page==='intel'">
+      <h2>漏洞库与情报同步</h2>
+      <div class="card">
+        <div class="row">
+          <button class="btn" :disabled="intel.syncing" @click="syncIntel()">
+            <span v-if="intel.syncing"><span class="spin"></span> 同步中…（约 1-2 分钟）</span><span v-else>⟲ 同步情报源</span>
+          </button>
+          <span class="muted">本地库 {{intel.total||0}} 条 · KEV {{intel.kev||0}} 条 · NVD 增量 7 天窗口；KEV 源不可达时自动降级告警，不阻断</span>
+        </div>
+        <table style="margin-top:12px" v-if="intel.sources.length">
+          <tr><th style="width:110px">情报源</th><th style="width:80px">状态</th><th style="width:80px">记录数</th><th style="width:170px">上次同步</th><th>说明</th></tr>
+          <tr v-for="s in intel.sources" :key="s.source">
+            <td>{{s.label||s.source}}</td>
+            <td :class="s.status==='ok'?'st-pass':s.status==='failed'?'st-fail':'st-info'">
+              {{s.status==='ok'?'✓ ok':s.status==='failed'?'✗ failed':s.status}}</td>
+            <td>{{s.records||0}}</td>
+            <td class="muted">{{fmt(s.last_run)}}</td>
+            <td class="muted">{{s.detail||'-'}}</td>
+          </tr>
+        </table>
+        <div v-else class="muted" style="padding:12px 0">尚未同步，点击上方按钮拉取情报</div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="row">
+          <h3 style="margin:0">同步策略</h3>
+          <span class="muted">漏洞库不再全量展示，仅维护来源与自动同步</span>
+        </div>
+        <div class="grid g3" style="margin-top:10px">
+          <div class="col-item" style="margin-top:0">
+            <div class="ci-t">⟲ 定时自动同步</div>
+            <div class="ci-s">进入本页时若距上次同步超过 24 小时，自动触发一次增量同步；也可点击上方按钮手动同步。</div>
+          </div>
+          <div class="col-item" style="margin-top:0">
+            <div class="ci-t">增量窗口</div>
+            <div class="ci-s">NVD 按 7 天窗口拉取增量，KEV 全量核对；本地库只增不删，避免历史漏洞丢失。</div>
+          </div>
+          <div class="col-item" style="margin-top:0">
+            <div class="ci-t">用途</div>
+            <div class="ci-s">CVE 扫描与情报查询直接命中本地库，报告导出附带各来源同步状态。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 站点安全 -->
+    <section v-else-if="page==='site'">
+      <h2>站点安全扫描</h2>
+      <div class="card">
+        <div class="row">
+          <input style="max-width:420px" v-model="site.path" placeholder="扫描目录，如 /www/wwwroot/demo（留空 = 全部已发现站点）"/>
+          <button class="btn" :disabled="site.scanning" @click="scanSite()">
+            <span v-if="site.scanning"><span class="spin"></span> 扫描中…</span><span v-else>▶ 扫描站点</span>
+          </button>
+          <span class="muted" v-if="site.result">扫描 {{site.result.stats.sites}} 个站点 / {{site.result.stats.files}} 文件（脚本 {{site.result.stats.scripts}}），
+            命中 <b style="color:var(--red)">{{site.result.results.length}}</b> 项</span>
+          <span class="muted" v-else>检测：敏感文件泄漏（.env/.git/备份/私钥）/ 危险函数 / 双扩展名 / 全局可写 / 组件指纹</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="row">
+          <h3 style="margin:0">已登记站点</h3>
+          <input style="max-width:360px" v-model="site.newPath" placeholder="/path/to/site（登记额外扫描目录）"/>
+          <button class="btn ghost sm" :disabled="!site.newPath.trim()" @click="addSite()">登记</button>
+        </div>
+        <table style="margin-top:10px" v-if="site.items.length">
+          <tr><th>路径</th><th style="width:140px">名称</th><th style="width:90px"></th></tr>
+          <tr v-for="s in site.items" :key="s.id">
+            <td style="font-family:Consolas,monospace">{{s.path}}</td>
+            <td class="muted">{{s.name||'-'}}</td>
+            <td><button class="btn ghost sm" @click="removeSite(s)">移除</button></td>
+          </tr>
+        </table>
+        <div class="muted" v-if="site.discovered.length" style="margin-top:10px">自动发现：{{site.discovered.join('、')}}</div>
+      </div>
+
+      <div class="card" style="margin-top:14px;padding:6px 18px" v-if="site.result">
+        <table>
+          <tr><th style="width:70px">等级</th><th>问题</th><th style="width:46%">证据</th></tr>
+          <tr v-for="f in site.result.results" :key="f.check_id">
+            <td><span class="chip" :class="'c-'+f.severity">{{f.severity}}</span></td>
+            <td>{{f.title}}<div class="muted" v-if="f.suggestion">{{f.suggestion}}</div></td>
+            <td><div class="evi">{{f.evidence||'-'}}</div></td>
+          </tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 木马查杀 -->
+    <section v-else-if="page==='malware'">
+      <h2>木马查杀（双引擎）</h2>
+      <div class="grid g2">
+        <div class="card">
+          <h3 style="margin-top:0">引擎状态</h3>
+          <div class="kv" v-if="malware.engines">
+            <b>引擎一 · ClamAV</b>
+            <span :class="malware.engines.clamav.available?'st-pass':'st-info'">
+              {{malware.engines.clamav.available?'✓ 可用':'○ 未安装（可选）'}}</span>
+          </div>
+          <div class="kv" v-if="malware.engines">
+            <b>引擎二 · 内置规则</b>
+            <span class="st-pass">✓ {{malware.engines.builtin.rules_enabled}}/{{malware.engines.builtin.rules_total}} 条已启用</span>
+          </div>
+          <div class="kv" v-if="malware.engines"><b>当前生效</b><span>{{malware.engines.selected==='builtin'?'内置规则+启发式':'ClamAV + 内置'}}</span></div>
+          <div class="kv"><b>特征库</b><span>webshell / 反弹 shell / 混淆载荷 / 高熵启发式</span></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" :disabled="malware.scanning" @click="scanMalware()">
+              <span v-if="malware.scanning"><span class="spin"></span> 查杀中…</span><span v-else>▶ 开始查杀</span>
+            </button>
+            <button class="btn ghost" :disabled="malware.scanning||malware.disposing||!malwareHits.length"
+              @click="disposeAll()" title="对下方已列出的全部木马命中逐条执行隔离查杀">
+              <span v-if="malware.disposing"><span class="spin" style="border-color:#cde;border-top-color:var(--green)"></span>
+                {{malware.disposeDone}}/{{malwareHits.length}}</span>
+              <span v-else>⚡ 一键查杀（{{malwareHits.length}}）</span>
+            </button>
+            <span class="muted" v-if="malware.result">扫描 {{malware.result.stats.files}} 文件 / 规则 {{malware.result.stats.rules}} 条，
+              命中 <b style="color:var(--red)">{{malware.result.stats.hits}}</b></span>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">隔离记录（quarantine）</h3>
+          <table v-if="malware.quarantine.length">
+            <tr><th>文件</th><th style="width:80px">动作</th><th style="width:150px">时间</th></tr>
+            <tr v-for="q in malware.quarantine" :key="q.id">
+              <td><div style="font-family:Consolas,monospace;word-break:break-all">{{q.file_path}}</div>
+                  <div class="muted">规则 {{q.rule_matched}} · {{(q.sha256||'').slice(0,16)}}</div></td>
+              <td :class="q.action==='moved'?'st-pass':'st-info'">{{q.action==='moved'?'已隔离':'待删'}}</td>
+              <td class="muted">{{fmt(q.detected_at)}}</td>
+            </tr>
+          </table>
+          <div v-else class="muted" style="padding:16px 0">暂无隔离记录</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;padding:6px 18px" v-if="malware.result">
+        <table>
+          <tr><th style="width:70px">等级</th><th>命中</th><th style="width:40%">证据</th><th style="width:170px">处置</th></tr>
+          <tr v-for="f in malware.result.results" :key="f.check_id">
+            <td><span class="chip" :class="'c-'+f.severity">{{f.severity}}</span></td>
+            <td>{{f.title}}<div class="muted" v-if="f.suggestion">{{f.suggestion}}</div></td>
+            <td><div class="evi">{{f.evidence||'-'}}</div></td>
+            <td>
+              <template v-if="f.category==='malware'">
+                <button v-if="f.status!=='fixed'&&!f._disposing" class="btn ghost sm"
+                  :disabled="malware.disposing" @click="quarantineF(f)">隔离查杀</button>
+                <span v-else-if="f._disposing" class="muted"><span class="spin" style="border-color:#bcd;border-top-color:var(--green)"></span> 处置中</span>
+                <span v-else class="st-pass">✓ 已查杀</span>
+                <div class="muted" v-if="f._dispose" style="font-size:11px">{{f._dispose}}</div>
+              </template>
+              <span v-else class="muted">—</span>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="row"><h3 style="margin:0">特征规则库</h3><span class="muted">随引擎发布的自研规则，可单独启停</span></div>
+        <table style="margin-top:10px">
+          <tr><th style="width:190px">规则名</th><th style="width:80px">类别</th><th style="width:70px">等级</th><th>说明</th><th style="width:80px">状态</th></tr>
+          <tr v-for="r in malware.rules" :key="r.id">
+            <td style="font-family:Consolas,monospace">{{r.name}}</td>
+            <td class="muted">{{r.category}}</td>
+            <td><span class="chip" :class="'c-'+r.severity">{{r.severity}}</span></td>
+            <td class="muted">{{r.description}}</td>
+            <td>
+              <button class="btn ghost sm" @click="toggleRule(r, !r.enabled)">{{r.enabled?'停用':'启用'}}</button>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 报告导出 -->
+    <section v-else-if="page==='report'">
+      <h2>报告导出</h2>
+      <div class="grid g4">
+        <div class="card"><div class="sub">安全评分</div><div class="big" :style="{color:scoreColor}">{{score??'-'}}</div></div>
+        <div class="card"><div class="sub">高危</div><div class="big" style="color:var(--red)">{{counts.high}}</div></div>
+        <div class="card"><div class="sub">中危</div><div class="big" style="color:var(--yellow)">{{counts.medium}}</div></div>
+        <div class="card"><div class="sub">低危 / 提示</div><div class="big" style="color:var(--blue)">{{counts.low}} / {{counts.info}}</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="row">
+          <a class="btn" href="/api/v1/report/html" download>⬇ 下载 HTML 报告</a>
+          <a class="btn ghost" href="/api/v1/report/json" download>⬇ 下载 JSON 报告</a>
+          <span class="muted">报告含：评分、发现项（按等级着色）、证据片段、漏洞库与情报同步状态</span>
+        </div>
+        <p class="muted" style="margin-top:14px">报告基于最近一次扫描数据生成；导出前建议先执行「安全体检 / CVE 扫描 / 站点扫描 / 木马查杀」刷新数据。
+          报告文件可能含主机路径与漏洞证据，外发前请自行脱敏。</p>
+      </div>
+    </section>
+
+    <!-- 风险列表 -->
+    <section v-else-if="page==='findings'">
+      <h2>风险列表</h2>
+      <div class="card">
+        <div class="row">
+          <select style="width:130px" v-model="fFilter.type" @change="loadFindings()">
+            <option value="">全部类型</option>
+            <option value="system">系统</option><option value="network">网络</option>
+            <option value="site">站点</option><option value="malware">木马</option>
+            <option value="account">账号</option><option value="persistence">持久化</option><option value="compat">兼容</option>
+          </select>
+          <select style="width:130px" v-model="fFilter.severity" @change="loadFindings()">
+            <option value="">全部等级</option><option value="high">高危</option>
+            <option value="medium">中危</option><option value="low">低危</option>
+          </select>
+          <select style="width:140px" v-model="fFilter.status" @change="loadFindings()">
+            <option value="open">待处理</option><option value="fixed">已修复</option>
+            <option value="ignored">已忽略</option><option value="false_positive">误报</option>
+            <option value="">全部状态</option>
+          </select>
+          <button class="btn ghost sm" @click="loadFindings()">刷新</button>
+          <span class="muted">共 {{findings.length}} 条</span>
+        </div>
+        <table style="margin-top:12px" v-if="findings.length">
+          <tr><th style="width:70px">等级</th><th>问题</th><th style="width:34%">证据</th><th style="width:190px">操作</th></tr>
+          <tr v-for="f in findings" :key="f.id">
+            <td><span class="chip" :class="'c-'+f.severity">{{f.severity}}</span>
+                <div class="muted" v-if="f.category">{{f.category}}</div></td>
+            <td>{{f.title}}<div class="muted" v-if="f.suggestion">{{f.suggestion}}</div></td>
+            <td><div class="evi">{{f.evidence||'-'}}</div></td>
+            <td>
+              <template v-if="f.status==='open'">
+                <button class="btn ghost sm" :disabled="f._busy" @click="setF(f,'ignore')">忽略</button>
+                <button class="btn ghost sm" :disabled="f._busy" @click="setF(f,'false_positive')">误报</button>
+                <button class="btn sm" :disabled="f._busy" @click="setF(f,'fix')">
+                  <span v-if="f._busy"><span class="spin" style="border-color:#ffffff77;border-top-color:#fff"></span></span>
+                  <span v-else>修复</span>
+                </button>
+                <div v-if="f._fb" style="font-size:11px;margin-top:4px" :style="{color:f._fbOk?'var(--green-d)':'var(--red)'}">
+                  {{f._fbOk?'✓':'✗'}} {{f._fb}}</div>
+              </template>
+              <template v-else>
+                <button class="btn ghost sm" @click="setF(f,'reopen')">恢复待处理</button>
+                <div v-if="f._fb" style="font-size:11px;margin-top:4px" :style="{color:f._fbOk?'var(--green-d)':'var(--red)'}">
+                  {{f._fbOk?'✓':'✗'}} {{f._fb}}</div>
+              </template>
+            </td>
+          </tr>
+        </table>
+        <div v-else class="muted" style="padding:20px 0">暂无记录</div>
+      </div>
+    </section>
+
+    <!-- 修复中心 -->
+    <section v-else-if="page==='fix'">
+      <h2>修复中心</h2>
+
+      <!-- 修复结果 / 人工操作指引 -->
+      <div class="card" v-if="fix.guide" style="border-left:4px solid var(--green)">
+        <div class="row">
+          <h3 style="margin:0">{{fix.guide.ok ? '✓ 修复完成' : '⚠ 已自动执行可自动部分，剩余需人工操作'}} · {{fix.guide.title}}</h3>
+          <button class="btn ghost sm" @click="fix.guide=null">关闭</button>
+        </div>
+        <div v-if="fix.guide.steps && fix.guide.steps.length" style="margin-top:10px">
+          <div class="muted" style="margin-bottom:6px">请按以下步骤人工完成（照着敲即可，完成后回到「安全体检」复检）：</div>
+          <div class="evi">
+            <div v-for="(s,i) in fix.guide.steps" :key="i"><b>{{i+1}}.</b> {{s}}</div>
+          </div>
+        </div>
+        <div class="evi" v-if="fix.guide.output" style="margin-top:8px;max-height:220px;overflow:auto">{{fix.guide.output}}</div>
+      </div>
+
+      <!-- 红色 / 黄色 风险修复方案 -->
+      <div class="card" style="margin-top:14px">
+        <div class="row">
+          <h3 style="margin:0">红色 / 黄色风险修复方案（{{fixRisky.length}}）</h3>
+          <span class="muted">点击「一键修复」自动生成方案并执行；需人工完成的部分会给出具体操作指引</span>
+        </div>
+        <div v-if="fixRisky.length" style="margin-top:10px">
+          <div class="rfix" v-for="f in fixRisky" :key="f.id">
+            <div class="row" style="align-items:flex-start">
+              <span class="chip" :class="'c-'+f.severity" style="margin-top:2px">{{f.severity}}</span>
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:600">{{f.title}}</div>
+                <div class="muted" style="font-size:12px;margin-top:4px" v-if="f.suggestion">修复方案：{{f.suggestion}}</div>
+                <div class="evi" style="margin-top:6px" v-if="f.evidence">证据：{{f.evidence}}</div>
+                <div v-if="f._plan" class="fixplan">
+                  <div class="muted" style="margin-bottom:4px">已生成方案「{{f._plan.title}}」（{{riskText(f._plan.risk)}}）：</div>
+                  <div v-for="(s,i) in f._plan.steps" :key="i">{{i+1}}. {{s.desc||JSON.stringify(s.argv||s)}}</div>
+                </div>
+                <div v-if="f._guide" class="fixguide">
+                  <div class="muted" style="margin-bottom:4px">需人工执行的步骤：</div>
+                  <div v-for="(s,i) in f._guide" :key="i"><b>{{i+1}}.</b> {{s}}</div>
+                </div>
+                <div v-if="f._fb" style="font-size:12px;margin-top:6px"
+                     :style="{color:f._fbOk?'var(--green-d)':'var(--red)'}">{{f._fbOk?'✓':'✗'}} {{f._fb}}</div>
+              </div>
+              <button class="btn sm" :disabled="f._busy||fix.busy" @click="autoFix(f)"
+                      style="flex-shrink:0">
+                <span v-if="f._busy"><span class="spin" style="border-color:#ffffff77;border-top-color:#fff"></span> 修复中</span>
+                <span v-else>一键修复</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div v-else class="muted" style="padding:16px 0">暂无红色 / 黄色待处理风险（或已全部处理）</div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>生成修复方案</h3>
+        <div class="row">
+          <select style="width:46%" v-model="fix.selectedFinding">
+            <option :value="null" disabled>选择待修复项…</option>
+            <option v-for="f in fix.openFindings" :key="f.id" :value="f.id">
+              [{{f.severity}}] {{f.title}}
+            </option>
+          </select>
+          <button class="btn" :disabled="fix.busy||!fix.selectedFinding" @click="genPlan()">
+            <span v-if="fix.busy"><span class="spin"></span> 生成中</span><span v-else>生成方案</span>
+          </button>
+          <span class="muted">方案经风险分级审批后执行：低危自动 / 中危确认 / 高危审批 / 破坏性仅人工</span>
+        </div>
+        <div v-if="fix.plan" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
+          <div class="row">
+            <span class="chip" :class="'c-'+(fix.plan.risk==='low'?'low':fix.plan.risk==='medium'?'medium':'high')">
+              {{riskText(fix.plan.risk)}}</span>
+            <strong>{{fix.plan.plan.title}}</strong>
+            <button class="btn sm" :disabled="fix.busy" @click="execPlan()">审批并执行</button>
+          </div>
+          <div class="evi" style="margin-top:10px">
+            <div v-for="(s,i) in fix.plan.plan.steps" :key="i">{{i+1}}. {{s.desc||JSON.stringify(s.argv||s)}}</div>
+          </div>
+          <div class="muted" v-if="fix.plan.plan.verify&&fix.plan.plan.verify.length" style="margin-top:6px">
+            验证：执行后复检 {{fix.plan.plan.verify.map(v=>v.check_id).join(', ')}}</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="row"><h3 style="margin:0">修复记录</h3>
+          <button class="btn ghost sm" @click="loadFix()">刷新</button>
+          <span class="muted">默认显示前 10 条，其余折叠 · 失败自动回滚（回滚不消耗执行次数）</span></div>
+        <table v-if="fixVisible.length" style="margin-top:10px">
+          <tr><th style="width:56px">#</th><th>修复方案</th><th style="width:90px">风险</th>
+              <th style="width:96px">状态</th><th>修复结果</th><th style="width:190px">操作</th></tr>
+          <template v-for="r in fixVisible" :key="r.id">
+          <tr>
+            <td>{{r.id}}</td>
+            <td>{{(r.plan&&r.plan.title)||r.check_id}}
+              <div class="muted" style="font-size:11px">{{r.check_id}}</div></td>
+            <td><span class="chip" :class="'c-'+(r.risk==='low'?'low':r.risk==='medium'?'medium':'high')">{{r.risk}}</span></td>
+            <td><span class="chip" :class="r.status==='succeeded'?'c-low':r.status==='failed'?'c-high':'c-medium'">{{r.status}}</span></td>
+            <td style="font-size:12px">
+              <span v-if="r.status==='succeeded'" class="st-pass">✓ {{r.result||'执行成功'}}</span>
+              <span v-else-if="r.status==='failed'" class="st-fail">✗ {{r.result||'执行失败'}}</span>
+              <span v-else class="muted">{{r.status==='planned'?'待审批/待执行':'执行中…'}}</span>
+            </td>
+            <td>
+              <button class="btn ghost sm" @click="fix.expandedId=(fix.expandedId===r.id?null:r.id)">
+                {{fix.expandedId===r.id?'收起':'方案/结果'}}</button>
+              <template v-if="['planned','approved','failed'].includes(r.status)&&r.plan.approval!=='manual_only'">
+                <button class="btn sm" :disabled="fix.busy"
+                  @click="approveFix(r, r.risk==='medium')">{{r.status==='failed'?'重试':'执行'}}</button>
+              </template>
+              <button v-if="r.status==='succeeded'" class="btn ghost sm" @click="rollbackFix(r)">回滚</button>
+              <button class="btn ghost sm" @click="fix.detail=r.output">日志</button>
+            </td>
+          </tr>
+          <tr v-if="fix.expandedId===r.id">
+            <td colspan="6" style="background:#f7fdfa">
+              <div style="margin:4px 0 8px"><b style="font-size:13px">修复方案</b>
+                <span class="muted" v-if="r.plan&&r.plan.approval"> · 审批策略：{{r.plan.approval}}</span></div>
+              <div class="evi" v-if="r.plan&&r.plan.steps&&r.plan.steps.length">
+                <div v-for="(s,i) in r.plan.steps" :key="i">{{i+1}}. {{s.desc||JSON.stringify(s.argv||s)}}</div>
+              </div>
+              <div class="muted" v-else-if="r.plan">（该方案无步骤明细）</div>
+              <div class="muted" v-else>（无方案数据）</div>
+              <div style="margin:10px 0 6px"><b style="font-size:13px">修复结果</b></div>
+              <div class="kv"><b>状态</b><span>{{r.status}}</span></div>
+              <div class="kv"><b>结果</b><span>{{r.result||'-'}}</span></div>
+              <div class="kv"><b>输出</b><span style="max-width:70%;text-align:right;word-break:break-all">{{r.output||'-'}}</span></div>
+              <div class="kv"><b>审批</b><span>{{r.approval_by||'-'}} {{fmtTs(r.approval_at)}}</span></div>
+            </td>
+          </tr>
+          </template>
+        </table>
+        <div v-else class="muted" style="padding:16px 0">暂无修复记录，先在上方选择待修复项生成方案</div>
+        <div class="fold" v-if="fix.records.length>10" @click="fix.showAll=!fix.showAll">
+          {{fix.showAll?'▲ 收起（仅显示前 10 条）':'▼ 展开其余 '+(fix.records.length-10)+' 条修复记录'}}
+        </div>
+        <div class="evi" v-if="fix.detail" style="margin-top:10px;max-height:240px;overflow:auto">{{fix.detail}}</div>
+      </div>
+    </section>
+
+    <!-- 防火墙 · 主动防御 -->
+    <section v-else-if="page==='fw'">
+      <h2>防火墙 · 主动防御</h2>
+      <div class="grid g4" v-if="fw.status">
+        <div class="mtile">
+          <div class="sub">防御状态</div>
+          <div class="mv" :style="{color:fw.status.protection?'var(--green-d)':'var(--red)'}">
+            {{fw.status.protection?'已启用':'未启用'}}</div>
+          <div class="ms">SECPANEL 链 · INPUT 首位挂载</div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" v-if="!fw.status.protection" :disabled="fw.busy" @click="fwToggle(true)">启用主动防御</button>
+            <button class="btn ghost sm" v-else :disabled="fw.busy" @click="fwToggle(false)">停用</button>
+          </div>
+        </div>
+        <div class="mtile">
+          <div class="sub">实时流量 / 攻击面</div>
+          <div class="mv" style="font-size:22px">↓ {{fmtBps(fw.status.traffic.rx_bps)}}</div>
+          <div class="ms">↑ {{fmtBps(fw.status.traffic.tx_bps)}} · z-score {{fw.status.traffic.z}}</div>
+          <div class="ms">连接 {{fw.status.conn.established}} · 半连接 {{fw.status.conn.syn_recv}}</div>
+        </div>
+        <div class="mtile">
+          <div class="sub">硬件监控</div>
+          <div class="mv" style="font-size:22px">CPU {{fw.status.hw.cpu}}%</div>
+          <div class="ms">内存 {{fw.status.hw.mem}}% · 磁盘 {{fw.status.hw.disk}}%</div>
+          <div class="bar" :class="barCls(fw.status.hw.cpu)"><i :style="{width:fw.status.hw.cpu+'%'}"></i></div>
+        </div>
+        <div class="mtile">
+          <div class="sub">AI 智能研判（每 5 分钟）</div>
+          <div class="mv" style="font-size:16px;font-weight:600">
+            {{fw.status.last_ai ? (fw.status.last_ai.anomaly?'发现异常':'未发现异常') : '待首轮分析'}}</div>
+          <div class="ms">上次分析 {{fmtTime(fw.status.last_analyze)}}</div>
+          <div class="row" style="margin-top:8px">
+            <label class="switch" title="AI 自动分析"><input type="checkbox" :checked="fw.status.ai_enabled"
+              @change="fwSetting('ai_enabled', $event.target.checked)"><span class="slider"></span></label>
+            <span class="ms">自动分析</span>
+            <label class="switch" title="异常 IP 自动封禁"><input type="checkbox" :checked="fw.status.auto_ban"
+              @change="fwSetting('auto_ban', $event.target.checked)"><span class="slider"></span></label>
+            <span class="ms">自动封禁</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="margin-top:14px" v-if="fw.status">
+        <div class="card">
+          <div class="row">
+            <h3 style="margin:0">主动预警（AI 研判结果）</h3>
+            <button class="btn sm" style="margin-left:auto" :disabled="fw.analyzing" @click="fwAnalyze">
+              <span class="spin" v-if="fw.analyzing"></span> 立即分析一次</button>
+          </div>
+          <div v-if="fw.status.last_ai" class="fixplan" style="margin-top:10px;padding:12px 14px;border-radius:10px">
+            <b :style="{color:fw.status.last_ai.anomaly?'var(--red)':'var(--green-d)'}">
+              {{fw.status.last_ai.anomaly?'⚠ '+fw.status.last_ai.level.toUpperCase():'✓ 正常'}}</b>
+            — {{fw.status.last_ai.title}}
+            <div class="muted" style="font-size:12px;margin-top:6px">{{fw.status.last_ai.detail}}</div>
+            <div v-if="fw.status.last_ai.advice" style="font-size:13px;margin-top:6px">处置建议：{{fw.status.last_ai.advice}}</div>
+          </div>
+          <div v-else class="muted" style="padding:16px 0">尚未执行 AI 分析，点击右上角立即分析，或等待每 5 分钟自动研判。</div>
+          <table v-if="fw.status.alerts.length" style="margin-top:10px">
+            <tr><th style="width:64px">等级</th><th>告警</th><th style="width:150px">时间</th></tr>
+            <tr v-for="a in fw.status.alerts" :key="a.id">
+              <td><span class="chip" :class="'c-'+a.level">{{a.level}}</span></td>
+              <td>{{a.title}}<div class="muted" style="font-size:12px">{{a.detail}}</div></td>
+              <td class="muted" style="font-size:12px">{{fmtTs(a.at)}} · {{a.source}}</td>
+            </tr>
+          </table>
+          <div v-else class="muted" style="margin-top:8px">暂无告警记录</div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">封禁名单（{{fw.status.bans.length}}）</h3>
+          <div class="row">
+            <input style="width:180px" v-model="fw.banIp" placeholder="IP，如 1.2.3.4"/>
+            <input style="width:200px" v-model="fw.banReason" placeholder="原因（可选）"/>
+            <button class="btn sm" :disabled="fw.busy" @click="fwBan">封禁</button>
+          </div>
+          <table v-if="fw.status.bans.length" style="margin-top:10px">
+            <tr><th>IP</th><th>原因</th><th style="width:70px"></th></tr>
+            <tr v-for="b in fw.status.bans" :key="b.ip">
+              <td>{{b.ip}} <span class="chip c-low" v-if="b.auto">自动</span></td>
+              <td class="muted" style="font-size:12px">{{b.reason}}</td>
+              <td><button class="btn ghost sm" :disabled="fw.busy" @click="fwUnban(b.ip)">解封</button></td>
+            </tr>
+          </table>
+          <div v-else class="muted" style="padding:10px 0">暂无封禁</div>
+
+          <h3>防御规则（{{fw.status.rules.length}} 条）</h3>
+          <div class="evi" style="max-height:200px;overflow:auto">{{fw.status.rules.join('\n') || '防御未启用'}}</div>
+          <div class="muted" style="font-size:12px;margin-top:8px">
+            阈值：单IP连接 {{fw.status.thresholds.conn_limit}} · SYN {{fw.status.thresholds.syn_rate}}/s ·
+            ICMP {{fw.status.thresholds.icmp_rate}}/s · 流量告警 {{fw.status.thresholds.traffic_floor/1048576}}MB/s ·
+            z-score ≥{{fw.status.thresholds.zscore}} · 自动封禁线 {{fw.status.thresholds.top_talker}} 连接
+          </div>
+        </div>
+      </div>
+      <div v-else class="card muted">正在加载防火墙状态…</div>
+    </section>
+
+    <!-- 定时巡检 -->
+    <section v-else-if="page==='tasks'">
+      <h2>定时巡检</h2>
+      <div class="card">
+        <h3>新建任务</h3>
+        <div class="row">
+          <input style="width:170px" v-model="tasks.form.name" placeholder="任务名称"/>
+          <select style="width:130px" v-model="tasks.form.task_type">
+            <option value="health">体检</option>
+            <option value="scan_cve">CVE 扫描</option>
+            <option value="scan_site">站点扫描</option>
+            <option value="scan_malware">木马查杀</option>
+            <option value="fix">修复执行</option>
+          </select>
+          <input style="width:210px" v-model="tasks.form.schedule"
+            placeholder="间隔分钟（如 60）或 cron（0 3 * * *）"/>
+          <input style="width:170px" v-model="tasks.form.target" placeholder="目标（站点路径/fix id，可空）"/>
+          <button class="btn" @click="addTask()">创建</button>
+        </div>
+        <p class="muted" style="margin-top:8px">调度由面板内置线程驱动（每 20s 检查）；执行失败连续 3 次自动写入审计告警。</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="row"><h3 style="margin:0">任务列表</h3>
+          <button class="btn ghost sm" @click="loadTasks()">刷新</button></div>
+        <table v-if="tasks.items.length" style="margin-top:10px">
+          <tr><th style="width:56px">#</th><th>名称</th><th style="width:90px">类型</th>
+              <th style="width:130px">调度</th><th style="width:150px">下次执行</th>
+              <th style="width:170px">上次结果</th><th style="width:200px">操作</th></tr>
+          <tr v-for="t in tasks.items" :key="t.id">
+            <td>{{t.id}}</td>
+            <td>{{t.name}}<div class="muted" v-if="t.target">目标：{{t.target}}</div></td>
+            <td>{{taskTypeName(t.task_type)}}</td>
+            <td class="muted" style="font-size:12px">{{t.schedule}}</td>
+            <td class="muted">{{t.enabled?fmtTs(t.next_run):'已停用'}}</td>
+            <td class="muted">
+              <span v-if="t.last_status" class="chip"
+                :class="t.last_status==='ok'?'c-low':t.last_status==='fail'?'c-high':'c-medium'">{{t.last_status}}</span>
+              <span v-if="t.fail_streak>=3" class="chip c-high">连续失败{{t.fail_streak}}</span>
+              <div style="font-size:12px">{{t.last_detail||''}} {{fmtTs(t.last_run)}}</div>
+            </td>
+            <td>
+              <button class="btn sm" @click="runTask(t)">立即执行</button>
+              <button class="btn ghost sm" @click="toggleTask(t)">{{t.enabled?'停用':'启用'}}</button>
+              <button class="btn ghost sm" @click="removeTask(t)">删除</button>
+            </td>
+          </tr>
+        </table>
+        <div v-else class="muted" style="padding:16px 0">暂无任务</div>
+      </div>
+    </section>
+
+    <!-- 审计日志 -->
+    <section v-else-if="page==='audit'">
+      <h2>审计日志（只追加）</h2>
+      <div class="card">
+        <div class="row">
+          <select style="width:190px" v-model="audit.action" @change="loadAudit()">
+            <option value="">全部动作</option>
+            <option value="fix.plan">fix.plan 生成方案</option>
+            <option value="fix.approve">fix.approve 审批</option>
+            <option value="fix.execute">fix.execute 执行</option>
+            <option value="fix.rollback">fix.rollback 回滚</option>
+            <option value="task.create">task.create 建任务</option>
+            <option value="task.execute">task.execute 执行任务</option>
+            <option value="task.alert">task.alert 失败告警</option>
+          </select>
+          <button class="btn ghost sm" @click="loadAudit()">刷新</button>
+          <span class="muted">共 {{audit.items.length}} 条</span>
+        </div>
+        <table v-if="auditVisible.length" style="margin-top:10px">
+          <tr><th style="width:150px">时间</th><th style="width:100px">操作者</th>
+              <th style="width:130px">动作</th><th style="width:130px">对象</th>
+              <th>详情</th><th style="width:70px">结果</th></tr>
+          <tr v-for="a in auditVisible" :key="a.id">
+            <td class="muted" style="font-size:12px">{{fmtTs(a.at)}}</td>
+            <td>{{a.actor}}</td>
+            <td class="muted" style="font-size:12px">{{a.action}}</td>
+            <td class="muted" style="font-size:12px">{{a.target}}</td>
+            <td style="font-size:12px;word-break:break-all">{{a.detail}}</td>
+            <td><span class="chip" :class="a.result==='ok'?'c-low':'c-high'">{{a.result}}</span></td>
+          </tr>
+        </table>
+        <div v-else class="muted" style="padding:16px 0">暂无审计记录</div>
+        <div class="fold" v-if="audit.items.length>10" @click="audit.showAll=!audit.showAll">
+          {{audit.showAll?'▲ 收起（仅显示前 10 条）':'▼ 展开其余 '+(audit.items.length-10)+' 条审计日志'}}
+        </div>
+      </div>
+    </section>
+
+    <!-- AI 智能体 -->
+    <section v-else-if="page==='agent'">
+      <div class="agent-page">
+        <div class="card agent-head" style="padding-bottom:12px">
+          <div class="row">
+            <h2 style="margin:0">AI 智能体运维</h2>
+            <select style="width:230px" v-model="chat.role" @change="newChat()">
+              <option v-for="r in roles" :value="r.id">{{r.name}}</option>
+            </select>
+            <button class="btn ghost sm" @click="newChat()">新会话</button>
+            <button class="btn ghost sm" @click="chat.showHistory=!chat.showHistory; if(chat.showHistory) loadSessions()">
+              历史（{{chat.sessions.length}}）</button>
+            <button class="btn ghost sm" @click="exportChat()">导出对话</button>
+            <button class="btn ghost sm" @click="clearChat()">清空</button>
+            <span class="muted" style="font-size:12px">写操作一律转「修复中心」审批执行</span>
+          </div>
+          <div class="quick" style="margin-top:10px;margin-bottom:0">
+            <button class="qchip" v-for="q in quickCmds" :key="q" @click="sendQuick(q)">{{q}}</button>
+          </div>
+          <div v-if="chat.showHistory" style="margin-top:10px;border:1px dashed var(--line);border-radius:8px;padding:10px;max-height:200px;overflow:auto">
+            <div v-if="!chat.sessions.length" class="muted">暂无历史会话</div>
+            <div class="sess-item" v-for="s in chat.sessions" :key="s.session_id" @click="viewTrace(s)">
+              <b>{{s.title || '(无标题)'}}</b>
+              <span class="muted"> · {{roleName(s.role)}} · {{s.steps}} 步 · {{s.tokens}} tok · {{s.status}} · {{fmt(s.updated_at)}}</span>
+            </div>
+            <div v-if="chat.traces.length" style="margin-top:8px">
+              <div class="muted" style="font-size:12px">该会话决策轨迹（{{chat.traces.length}} 步）：</div>
+              <div class="trace" v-for="t in chat.traces" :key="t.id" :class="traceClass(t.action)">
+                <div class="th"><span>步{{t.step}} · {{t.action}}</span><span>{{t.duration_ms||0}}ms · {{t.tokens||0}}tok</span></div>
+                <div v-if="t.thought">{{t.thought}}</div>
+                <span class="act">→ {{JSON.stringify(t.args)}}</span>
+                <div v-if="t.result">{{t.result}}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="agent-chat" ref="chatBox" v-if="chat.messages.length">
+          <div v-for="(m,i) in chat.messages" :key="i" class="msg" :class="m.who==='me'?'me':'ai'">
+            {{m.text}}
+            <div v-if="m.meta" class="muted" style="font-size:11px;margin-top:6px">
+              {{roleName(m.meta.role)}} · {{m.meta.steps}} 步 · {{m.meta.tokens}} tokens · 状态：{{m.meta.status}}
+            </div>
+            <div v-if="m.trace&&m.trace.length">
+              <div class="trace" v-for="t in m.trace" :key="t.step" :class="traceClass(t.action)">
+                <div class="th">
+                  <span>步{{t.step}} · {{t.action}}{{t.risk_level ? ' · ' + t.risk_level : ''}}</span>
+                  <span>{{t.latency_ms||0}}ms · {{t.tokens||0}}tok</span>
+                </div>
+                <div v-if="t.thought">{{t.thought}}</div>
+                <span class="act">→ {{JSON.stringify(t.args)}}</span>
+                <div v-if="t.result_brief">{{t.result_brief}}</div>
+              </div>
+            </div>
+          </div>
+          <div class="msg ai" v-if="chat.busy"><span class="spin" style="border-color:#bfe;border-top-color:var(--green)"></span> 智能体思考中…</div>
+        </div>
+        <div class="agent-chat" v-else>
+          <div class="muted" style="padding:40px 0;text-align:center;line-height:2">
+            示例：「执行一次安全体检并告诉我最该先修的 3 个问题」<br>
+            「SSH 这些告警怎么修？给出回滚方案」<br>
+            「当前 CPU 占用最高的进程是什么？有风险吗？」
+          </div>
+        </div>
+
+        <div class="agent-foot">
+          <div class="inputbar">
+            <textarea v-model="chat.input" rows="2" style="flex:1;resize:none"
+              placeholder="输入运维问题，回车发送 / Shift+回车 换行"
+              @keydown.enter.exact.prevent="sendChat()"></textarea>
+            <button class="btn" style="height:44px" :disabled="chat.busy||!chat.input.trim()" @click="sendChat()">
+              <span v-if="chat.busy"><span class="spin"></span> 分析中</span><span v-else>发送 ↵</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI 配置 -->
+    <section v-else-if="page==='ai'">
+      <h2>AI 模型配置（OpenAI 兼容接口）</h2>
+      <div class="card" style="max-width:640px">
+        <label>Base URL（如 http://127.0.0.1:11434/v1 或云厂商 /v1）</label>
+        <input v-model="aiCfg.base_url" placeholder="http://127.0.0.1:11434/v1"/>
+        <label>API Key（留空则不修改，当前：{{aiCfg.has_key?aiCfg.api_key_masked:'未设置'}}）</label>
+        <input v-model="aiCfg.api_key" type="password" autocomplete="new-password"
+               :placeholder="aiCfg.has_key?'粘贴新 Key 以替换':'sk-...'"/>
+        <label>对话模型</label>
+        <input v-model="aiCfg.chat_model" placeholder="qwen2.5-coder:14b / deepseek-chat ..."/>
+        <label>Embedding 模型（预留）</label>
+        <input v-model="aiCfg.embed_model" placeholder="nomic-embed-text"/>
+        <div class="row" style="margin-top:18px">
+          <button class="btn" @click="saveAi()">保存</button>
+          <button class="btn ghost" :disabled="aiTesting" @click="testAi()">
+            <span v-if="aiTesting"><span class="spin"></span> 测试中</span><span v-else>连通性测试</span></button>
+          <span v-if="aiTestResult" :style="{color:aiTestResult.ok?'var(--green)':'var(--red)'}">
+            {{aiTestResult.ok?'✓ 连通（'+aiTestResult.latency_ms+'ms）':'✗ '+aiTestResult.error}}</span>
+        </div>
+        <p class="muted" style="margin-top:14px">支持 Ollama / vLLM / DeepSeek / 通义 等一切 OpenAI 兼容服务；密钥仅存本机 SQLite（settings 表）。</p>
+      </div>
+    </section>
+
+    <!-- 系统设置（M5：账号与验证方式） -->
+    <section v-if="page==='settings'">
+      <h2>系统设置</h2>
+      <div class="grid g2">
+        <div class="card">
+          <h3 style="margin-top:0">账号安全 · 触发条件</h3>
+          <div class="kv">
+            <b>开放注册<br><small class="muted">关闭后仅已有账号可登录</small></b>
+            <label class="switch"><input type="checkbox" v-model="auth.cfg.allow_register"><span class="slider"></span></label>
+          </div>
+          <p class="muted" style="font-size:12px;margin:12px 0 2px">短信触发条件
+            <span :class="auth.cfg.sms_ready?'st-pass':'st-fail'">· 通道{{auth.cfg.sms_ready?'已就绪':'未配置'}}</span></p>
+          <div class="kv">
+            <b>注册 · 短信通知<br><small class="muted">注册成功后向绑定手机号发送提醒</small></b>
+            <label class="switch"><input type="checkbox" v-model="auth.cfg.sms_on_register"><span class="slider"></span></label>
+          </div>
+          <div class="kv">
+            <b>登录 · 短信通知<br><small class="muted">登录成功后发送短信安全提醒</small></b>
+            <label class="switch"><input type="checkbox" v-model="auth.cfg.sms_on_login"><span class="slider"></span></label>
+          </div>
+          <div class="kv">
+            <b>登录验证码 · 短信<br><small class="muted">登录时必须输入短信验证码（需绑定手机号）</small></b>
+            <label class="switch"><input type="checkbox" v-model="auth.cfg.sms_verify"><span class="slider"></span></label>
+          </div>
+          <p class="muted" style="font-size:12px;margin:12px 0 2px">邮件触发条件
+            <span :class="auth.cfg.email_ready?'st-pass':'st-fail'">· 通道{{auth.cfg.email_ready?'已就绪':'未配置'}}</span></p>
+          <div class="kv">
+            <b>注册 · 邮件通知<br><small class="muted">注册成功后向绑定邮箱发送提醒</small></b>
+            <label class="switch"><input type="checkbox" v-model="auth.cfg.email_on_register"><span class="slider"></span></label>
+          </div>
+          <div class="kv">
+            <b>登录 · 邮件通知<br><small class="muted">登录成功后发送邮件安全提醒</small></b>
+            <label class="switch"><input type="checkbox" v-model="auth.cfg.email_on_login"><span class="slider"></span></label>
+          </div>
+          <div class="kv">
+            <b>登录验证码 · 邮件<br><small class="muted">登录时必须输入邮件验证码（需绑定邮箱）</small></b>
+            <label class="switch"><input type="checkbox" v-model="auth.cfg.email_verify"><span class="slider"></span></label>
+          </div>
+          <h3>我的绑定（验证码 / 通知接收）</h3>
+          <label>手机号</label>
+          <input v-model="chan.profile.phone" placeholder="11 位国内手机号" maxlength="11">
+          <label>邮箱</label>
+          <input v-model="chan.profile.email" placeholder="you@example.com">
+          <div class="row" style="margin-top:14px">
+            <button class="btn" :disabled="chan.saving" @click="saveAuthCfg">
+              <span v-if="chan.saving"><span class="spin"></span> 保存中</span><span v-else>保存设置</span></button>
+            <button class="btn ghost" :disabled="chan.binding" @click="saveProfile">保存绑定</button>
+          </div>
+          <p class="muted" style="margin-top:10px;font-size:12px">未绑定手机号/邮箱的账号会跳过验证码校验（不会被锁在门外），绑定后即刻生效。</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">说明</h3>
+          <p class="muted" style="line-height:1.9;font-size:13px">
+            · 所有 API 需登录后访问，未登录返回 401。<br>
+            · 口令使用 PBKDF2-SHA256（12 万次）加盐存储，不存明文。<br>
+            · 登录失败 5 分钟内超 8 次自动限速 5 分钟。<br>
+            · 会话 token 有效期 7 天，退出即作废。<br>
+            · 短信通道参考国内云服务 API：阿里云（POP/HMAC-SHA1）、腾讯云（TC3-HMAC-SHA256）、云片运营商通道、自定义 HTTP 网关。<br>
+            · 邮件通道使用标准 SMTP 发件（SSL 465 / STARTTLS 587）。<br>
+            · 验证码 6 位数字，5 分钟有效，同目标 60 秒内仅可重发一次，错 5 次作废。<br>
+            · 通道密钥仅存本机 SQLite（settings 表），审计日志不记录密钥明文。
+          </p>
+        </div>
+      </div>
+
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <h3 style="margin-top:0">短信通道
+            <span class="chip" :class="chan.smsReady?'c-pass':'c-medium'">{{chan.smsReady?'已就绪':'未配置'}}</span>
+          </h3>
+          <label>通道类型（国内云服务 / 运营商 API）</label>
+          <select v-model="chan.sms.provider">
+            <option value="aliyun">阿里云 · 短信服务 dysmsapi</option>
+            <option value="tencent">腾讯云 · 短信 SMS v20190711</option>
+            <option value="yunpian">云片网络 · 运营商短信</option>
+            <option value="custom">自定义 HTTP API（三网网关）</option>
+          </select>
+
+          <template v-if="chan.sms.provider==='aliyun'">
+            <label>AccessKey ID</label>
+            <input v-model="chan.sms.access_key" placeholder="LTAI5tXXXXXXXXXXXXXX" autocomplete="off">
+            <label>AccessKey Secret</label>
+            <input v-model="chan.sms.access_secret" type="password" placeholder="仅存本机 SQLite" autocomplete="new-password">
+            <div class="row">
+              <div style="flex:1"><label>短信签名 SignName</label><input v-model="chan.sms.sign" placeholder="SecPanel"></div>
+              <div style="flex:1"><label>模板 CODE（变量 code）</label><input v-model="chan.sms.template" placeholder="SMS_123456789"></div>
+            </div>
+            <div class="row">
+              <div style="flex:1"><label>Region（可空）</label><input v-model="chan.sms.region" placeholder="cn-hangzhou"></div>
+              <div style="flex:1"><label>接口域名（可空）</label><input v-model="chan.sms.endpoint" placeholder="dysmsapi.aliyuncs.com"></div>
+            </div>
+          </template>
+
+          <template v-else-if="chan.sms.provider==='tencent'">
+            <div class="row">
+              <div style="flex:1"><label>SecretId</label><input v-model="chan.sms.access_key" placeholder="AKIDxxxxxxxx"></div>
+              <div style="flex:1"><label>SecretKey</label><input v-model="chan.sms.access_secret" type="password" autocomplete="new-password"></div>
+            </div>
+            <div class="row">
+              <div style="flex:1"><label>短信签名</label><input v-model="chan.sms.sign" placeholder=" SecPanel"></div>
+              <div style="flex:1"><label>模板 ID</label><input v-model="chan.sms.template" placeholder="123456"></div>
+            </div>
+            <div class="row">
+              <div style="flex:1"><label>SmsSdkAppId</label><input v-model="chan.sms.sdk_appid" placeholder="1400000000"></div>
+              <div style="flex:1"><label>Region</label><input v-model="chan.sms.region" placeholder="ap-guangzhou"></div>
+            </div>
+          </template>
+
+          <template v-else-if="chan.sms.provider==='yunpian'">
+            <label>apikey（云片控制台获取）</label>
+            <input v-model="chan.sms.access_key" type="password" autocomplete="new-password">
+            <div class="row">
+              <div style="flex:1"><label>短信签名（拼在正文前）</label><input v-model="chan.sms.sign" placeholder="【SecPanel】"></div>
+              <div style="flex:1"><label>模板文本（含 {code}）</label><input v-model="chan.sms.template" placeholder="您的验证码是{code}"></div>
+            </div>
+          </template>
+
+          <template v-else>
+            <label>接口地址 URL（占位符 {phone} {code} {sign} {template} {app_id}）</label>
+            <input v-model="chan.sms.endpoint" placeholder="https://api.example.com/send?phone={phone}&code={code}">
+            <div class="row">
+              <div style="flex:1"><label>请求方式</label>
+                <select v-model="chan.sms.method"><option value="GET">GET</option><option value="POST">POST</option></select></div>
+              <div style="flex:1" v-if="chan.sms.method==='POST'"><label>POST 格式</label>
+                <select v-model="chan.sms.post_format"><option value="json">JSON</option><option value="form">Form 表单</option></select></div>
+              <div style="flex:1"><label>签名（可空）</label><input v-model="chan.sms.sign"></div>
+            </div>
+            <label>模板（可空，占位 {template}）</label>
+            <input v-model="chan.sms.template" placeholder="验证码模板 ID 或文本">
+          </template>
+
+          <label>通知模板（可空 · 注册/登录触发的短信模板 ID，空则复用验证码模板）</label>
+          <input v-model="chan.sms.notify_template" placeholder="如 SMS_987654321，参数名同样为 code">
+
+          <div class="row" style="margin-top:14px">
+            <input v-model="chan.testPhone" placeholder="测试手机号（11 位）" style="flex:1;margin:0" maxlength="11">
+            <button class="btn ghost" :disabled="chan.testing==='sms'" @click="testChannel('sms')">
+              <span v-if="chan.testing==='sms'"><span class="spin"></span> 发送中</span><span v-else>发送测试短信</span></button>
+          </div>
+          <p v-if="chan.msg.sms" class="muted" style="font-size:12px;margin-top:8px"
+             :class="chan.msg.sms.startsWith('✓')?'st-pass':'st-fail'">{{chan.msg.sms}}</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" :disabled="chan.saving" @click="saveChannel('sms')">
+              <span v-if="chan.saving"><span class="spin"></span> 保存中</span><span v-else>保存短信通道</span></button>
+          </div>
+          <p class="muted" style="margin-top:10px;font-size:12px;line-height:1.7">
+            阿里云走 POP/HMAC-SHA1 签名、腾讯云走 TC3-HMAC-SHA256 签名，均由面板本地计算，密钥不出服务器。
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">邮件通道（SMTP）
+            <span class="chip" :class="chan.emailReady?'c-pass':'c-medium'">{{chan.emailReady?'已就绪':'未配置'}}</span>
+          </h3>
+          <div class="row">
+            <div style="flex:2"><label>SMTP 主机</label>
+              <input v-model="chan.email.host" placeholder="smtp.exmail.qq.com / smtp.163.com"></div>
+            <div style="flex:1"><label>端口</label><input v-model="chan.email.port" placeholder="465"></div>
+          </div>
+          <div class="row">
+            <div style="flex:1"><label>加密方式</label>
+              <select v-model="chan.email.security">
+                <option value="ssl">SSL（465）</option>
+                <option value="starttls">STARTTLS（587）</option>
+                <option value="none">明文（25，不推荐）</option>
+              </select></div>
+            <div style="flex:1"><label>超时（秒）</label><input v-model="chan.email.timeout" placeholder="10"></div>
+          </div>
+          <label>发件账号</label>
+          <input v-model="chan.email.user" placeholder="noreply@example.com" autocomplete="off">
+          <label>密码 / 授权码</label>
+          <input v-model="chan.email.password" type="password" placeholder="邮箱 SMTP 授权码（非登录密码）" autocomplete="new-password">
+          <label>发件人（可空，默认同发件账号）</label>
+          <input v-model="chan.email.sender" placeholder="SecPanel <noreply@example.com>">
+
+          <div class="row" style="margin-top:14px">
+            <input v-model="chan.testEmail" placeholder="测试收件邮箱" style="flex:1;margin:0">
+            <button class="btn ghost" :disabled="chan.testing==='email'" @click="testChannel('email')">
+              <span v-if="chan.testing==='email'"><span class="spin"></span> 发送中</span><span v-else>发送测试邮件</span></button>
+          </div>
+          <p v-if="chan.msg.email" class="muted" style="font-size:12px;margin-top:8px"
+             :class="chan.msg.email.startsWith('✓')?'st-pass':'st-fail'">{{chan.msg.email}}</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" :disabled="chan.saving" @click="saveChannel('email')">
+              <span v-if="chan.saving"><span class="spin"></span> 保存中</span><span v-else>保存邮件通道</span></button>
+          </div>
+          <p class="muted" style="margin-top:10px;font-size:12px;line-height:1.7">
+            使用标准库 smtplib：SSL 465 / STARTTLS 587 / 明文 25。163/QQ 邮箱需在邮箱设置中开启 SMTP 并使用授权码。
+          </p>
+        </div>
+      </div>
+
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <h3 style="margin-top:0">域名绑定（预定绑定）</h3>
+          <div class="kv"><b>当前状态</b>
+            <span v-if="panel.domain" class="st-pass">✓ 已绑定 {{panel.domain}}</span>
+            <span v-else class="muted">未绑定（当前通过 IP:端口 访问）</span>
+          </div>
+          <label>绑定域名（指向本服务器公网 IP 的 A 记录）</label>
+          <input v-model="panel.domain" placeholder="如 panel.example.com 或 *.example.com"/>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" :disabled="panel.busy" @click="savePanelCfg()">
+              <span v-if="panel.busy"><span class="spin"></span> 保存中</span><span v-else>保存绑定</span></button>
+            <button class="btn ghost" v-if="panel.domain" @click="panel.domain='';savePanelCfg()">解除绑定</button>
+          </div>
+          <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.8">
+            1. 在 DNS 服务商添加 A 记录：域名 → 服务器公网 IP。<br>
+            2. 保存后即可通过 https://域名 访问本面板（需自行配置 80/443 反向代理或证书）。<br>
+            3. 通配符绑定请填写 <code>*.example.com</code>；支持多域名，逗号分隔。
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">在线升级通道</h3>
+          <div class="kv"><b>当前版本</b><span>SecPanel v{{panel.version}}</span></div>
+          <div class="kv"><b>更新状态</b>
+            <span class="chip" :class="panel.updState==='update' ? 'c-medium'
+              : (panel.updState==='uptodate' ? 'c-pass' : 'c-info')">
+              {{ panel.updLabel }}
+            </span>
+          </div>
+          <label>升级通道</label>
+          <select v-model="panel.upgrade_channel">
+            <option value="stable">stable 稳定版</option>
+            <option value="beta">beta 测试版</option>
+            <option value="nightly">nightly 每日构建</option>
+          </select>
+          <label>升级源地址（自定义更新服务器，可空）</label>
+          <input v-model="panel.upgrade_url" placeholder="留空则使用官方仓库 Tao9208/hysspanl"/>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" :disabled="panel.busy" @click="savePanelCfg()">
+              <span v-if="panel.busy"><span class="spin"></span> 保存中</span><span v-else>保存配置</span></button>
+            <button class="btn ghost" :disabled="panel.checking || panel.upgrading" @click="checkUpgrade()">
+              <span v-if="panel.checking"><span class="spin"></span> 检查中</span><span v-else>检查更新</span></button>
+            <button class="btn" v-if="panel.updState==='update'"
+              :disabled="panel.checking || panel.upgrading" @click="upgradePanel()">
+              <span v-if="panel.upgrading"><span class="spin"></span> 升级中</span><span v-else>一键升级到 v{{panel.latest}}</span></button>
+          </div>
+          <p class="muted" style="margin-top:12px;font-size:12px;line-height:1.8">
+            本仓库 <code>Tao9208/hysspanl</code> 即官方更新源：检查更新对比远端 <code>VERSION</code>，
+            一键升级会先自动备份旧代码到 <code>data/backups/</code>，再替换程序文件并自动重启；
+            <code>data/</code> 数据目录永不覆盖。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" :class="{err:toast.err}" v-if="toast.show">{{toast.text}}</div>
+</div>
+
+<script src="/static/vue.global.prod.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
